@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lua planter codes</title>
+<meta name="claude:search" content="Unofficial QR code generator for the discontinued Lua smart planter. Pick a plant or drag the soil humidity, light, temperature and eye size sliders, then show the QR code to the pot to configure it. Leaf-green page with a drawn planter whose face follows the settings, saved pots, plus codes for screen brightness, power saving, demo mode, firmware version and reset. In French and English. Replacement for the luaplanter.com web app.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* No external resource on purpose: this page must keep working on its own, offline, forever. */
+/* Plain values rather than light-dark(), so that older phones can still show their code. */
+:root{color-scheme:light;--bg:#bfe08f;--ink:#12301d;--soft:#35573a;--panel:#fff;--line:#cfdcc4;--track:#dfe8d8;--deep:#1c5a36;--ondeep:#f2fae8;--accent:#d9402b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#14301f;--ink:#e9f5dc;--soft:#b3cfa9;--panel:#1d4029;--line:#3a6146;--track:#33573f;--deep:#0c2115;--ondeep:#f2fae8;--accent:#ff8a70}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#14301f;--ink:#e9f5dc;--soft:#b3cfa9;--panel:#1d4029;--line:#3a6146;--track:#33573f;--deep:#0c2115;--ondeep:#f2fae8;--accent:#ff8a70}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,44px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;font-weight:800}
+p{margin:0;max-width:66ch}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 18px;border-radius:22px;border:2px solid currentColor;background:none;font-weight:700;cursor:pointer}
+button.main{background:var(--deep);border-color:var(--deep);color:var(--ondeep)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:center}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,3vw,40px);align-items:end;margin-top:8px}
+.pot svg{display:block;width:100%;max-height:430px}
+.code{align-self:center;display:grid;gap:12px;justify-items:start}
+.qr{display:block;padding:0;border:0;border-radius:18px;background:#fff;overflow:hidden;width:min(100%,300px)}
+.qr img,dialog img{display:block;width:100%;image-rendering:pixelated}
+.set{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px)}
+.white{background:var(--panel)}
+.find{width:100%;height:48px;padding:0 16px;border-radius:24px;border:2px solid var(--line);background:transparent;font-size:16px}
+.list{list-style:none;margin:12px 0 0;padding:0;height:360px;overflow-y:auto;border-block:2px solid var(--line)}
+.list button{display:block;width:100%;text-align:start;border:0;border-radius:12px;padding:8px 12px;font-weight:600}
+.list small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.list [aria-pressed=true]{background:var(--deep);color:var(--ondeep)}.list [aria-pressed=true] small{color:inherit}
+.none{padding:16px 12px}
+.row{padding:14px 0 10px;border-bottom:2px solid var(--line)}
+.row:last-of-type{border:0}
+.row header{align-items:baseline}
+.row b{font-size:17px}.row output{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums}
+.row p{color:var(--soft);font-size:14px}
+.rng{position:relative;height:44px;margin-top:2px}
+.rng i{position:absolute;top:17px;height:10px;border-radius:5px;left:0;right:0;background:var(--track)}
+.rng i+i{background:var(--fill)}
+.rng input{position:absolute;inset:0;width:100%;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;pointer-events:none}
+.rng input::-webkit-slider-runnable-track{background:none;height:44px}
+.rng input::-moz-range-track{background:none}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:28px;height:28px;margin-top:8px;border-radius:50%;background:#fff;border:6px solid var(--knob);box-shadow:0 1px 4px #0005;cursor:grab}
+.rng input::-moz-range-thumb{pointer-events:auto;width:28px;height:28px;box-sizing:border-box;border-radius:50%;background:#fff;border:6px solid var(--knob);cursor:grab}
+.save{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.save input{flex:1 1 200px;width:auto;border-color:var(--soft)}
+.pots{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.pots span{display:flex;border-radius:22px;background:var(--panel);overflow:hidden}
+.pots button{border:0;border-radius:22px}.pots button+button{padding-inline:12px;color:var(--soft)}
+.deep{background:var(--deep);color:var(--ondeep)}.deep .row{border:0}.deep .rng i:first-child{background:#ffffff40}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.fine{font-size:14px;margin-top:14px}
+a{color:inherit}
+dialog{border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;background:#fff;color:#12301d;overflow:auto}
+dialog div{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;text-align:center}
+dialog img{width:min(94vw,62vh,560px)}
+dialog h2{margin:0}
+#lid1,#lid2{transform-box:fill-box;transform-origin:center}
+@media(prefers-reduced-motion:no-preference){#lid1,#lid2{animation:blink 5s infinite}}
+@keyframes blink{0%,95%,100%{transform:none}97.5%{transform:scaleY(.08)}}
+@media(max-width:820px){.set,.two{grid-template-columns:minmax(0,1fr)}.list{height:236px}}
+@media(max-width:480px){.top{grid-template-columns:minmax(0,4fr) minmax(0,5fr)}.code button.main{padding-inline:12px;width:100%}}
+</style>
+</head>
+<body>
+<div class="band"><div class="in">
+  <header><h1 data-t="title"></h1><button id="lang" type="button"></button></header>
+  <div class="top">
+    <div class="pot">
+      <svg viewBox="0 0 400 430" role="img" aria-labelledby="pt"><title id="pt" data-t="potAlt"></title>
+        <defs><clipPath id="cp"><path id="body" d="M74 214Q70 196 90 196H310Q330 196 326 214L302 388Q298 414 272 414H128Q102 414 98 388Z"/></clipPath></defs>
+        <ellipse cx="206" cy="414" rx="140" ry="13" fill="#0003"/>
+        <g id="leafy">
+          <path d="M200 205C196 150 198 100 204 52" fill="none" stroke="#2c6a34" stroke-width="7"/>
+          <g fill="#2f8f3f"><path d="M203 110C160 104 118 72 112 26C160 26 200 58 203 110Z"/><path d="M201 172C150 180 92 160 66 112C118 96 178 122 201 172Z"/><path d="M202 150C222 98 270 74 326 84C318 132 262 162 202 150Z"/></g>
+          <g fill="#47ab4c"><path d="M204 96C190 58 204 22 236 2C258 38 246 76 204 96Z"/><path d="M200 200C214 164 262 146 312 162C296 198 246 212 200 200Z"/></g>
+          <path d="M203 110Q168 62 112 26M201 172Q136 122 66 112M202 150Q262 104 326 84M204 96Q218 50 236 2M200 200Q256 172 312 162" fill="none" stroke="#1f6b30" stroke-width="2.5"/>
+        </g>
+        <g id="cactus">
+          <path d="M160 205V88a40 40 0 0 1 80 0V205Z" fill="#3c9a55"/><path d="M212 205V50a40 40 0 0 1 28 38V205Z" fill="#2c7d43"/>
+          <path d="M162 158H128a20 20 0 0 1-20-20V112" fill="none" stroke="#3c9a55" stroke-width="30" stroke-linecap="round"/><path d="M238 138H272a18 18 0 0 0 18-18V92" fill="none" stroke="#2c7d43" stroke-width="28" stroke-linecap="round"/>
+          <path d="M180 70V200M200 62V200M220 70V200" stroke="#d7f0c4" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round"/>
+          <circle cx="200" cy="46" r="13" fill="#f0679a"/><circle cx="200" cy="46" r="5" fill="#ffd95a"/>
+        </g>
+        <use href="#body" fill="#fbfaf5"/><g clip-path="url(#cp)"><path d="M280 190H340V420H250Z" fill="#dfe0d6"/><path d="M60 190H340V210H60Z" fill="#ecece3"/></g>
+        <rect x="124" y="238" width="152" height="122" rx="22" fill="#16161d"/>
+        <circle id="lid1" cx="166" cy="284" fill="#fff"/><circle id="lid2" cx="234" cy="284" fill="#fff"/>
+        <path id="mouth" d="M176 318A24 22 0 0 0 224 318Z" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="code">
+      <h2 id="cur"></h2>
+      <button class="qr" id="qr" type="button"><img id="qrimg" alt=""></button>
+      <button class="main" id="big" type="button" data-t="big"></button>
+    </div>
+  </div>
+</div></div>
+
+<div class="band white"><div class="in set">
+  <section>
+    <h2 data-t="pick"></h2>
+    <input class="find" id="search" type="search" autocomplete="off">
+    <ul class="list" id="plants"></ul>
+    <p class="fine" data-t="presetNote"></p>
+  </section>
+  <section>
+    <header><h2 data-t="tune"></h2><button id="unit" type="button"></button></header>
+    <div id="rows"></div>
+  </section>
+</div></div>
+
+<div class="band"><div class="in">
+  <h2 data-t="mine"></h2><p data-t="mineNote"></p>
+  <form class="save" id="save"><input class="find" id="name" maxlength="60" autocomplete="off"><button class="main" data-t="save"></button></form>
+  <div class="pots" id="pots"></div>
+</div></div>
+
+<div class="band deep"><div class="in two">
+  <section><h2 data-t="screen"></h2><p data-t="screenNote"></p>
+    <div class="row"><header><b data-t="light"></b><output id="o-light"></output></header>
+      <div class="rng" style="--fill:var(--ondeep)"><i></i><i id="f-light"></i><input type="range" id="light" min="0" max="100" step="5" style="--knob:#7fae8c"></div></div>
+    <div class="btns"><button type="button" data-code="light" data-t="lightGo"></button><button type="button" data-code="savingOn" data-t="savingOn"></button><button type="button" data-code="savingOff" data-t="savingOff"></button></div></section>
+  <section><h2 data-t="service"></h2><p data-t="serviceNote"></p>
+    <div class="btns"><button type="button" data-code="version" data-t="version"></button><button type="button" data-code="demo" data-t="demo"></button><button type="button" data-code="test" data-t="test"></button><button type="button" data-code="normal" data-t="normal"></button><button type="button" data-code="reset" data-t="reset"></button></div></section>
+  <p class="fine" data-t="about"></p>
+</div></div>
+
+<dialog id="dlg" aria-labelledby="dt"><div><h2 id="dt"></h2><img id="dimg" alt=""><p id="dp"></p><button class="main" id="close" type="button" data-t="close"></button></div></dialog>
+
+<script>
+/* ---- Lua protocol. See PROTOCOL.md. Every message is 17 bytes, in a version 2-Q QR code. ---- */
+const Lua = {
+  /** Plant settings. Humidity in %, light in lux, temperature in whole degrees Celsius. */
+  settings({eye, water, lux, temp}) {
+    const lo = Math.floor(lux[0] / 10), hi = Math.floor(lux[1] / 10); // the pot counts light in tens of lux, little endian
+    return [0x53, 15, eye, temp[0], temp[1], water[0], water[1], lo & 255, lo >> 8, hi & 255, hi >> 8, 0, 0, 0, 0, 0, 0];
+  },
+  /** Factory reset. The original app pads with random bytes, probably so that two scans in a row differ. */
+  reset: () => [0x52, 15, 0, 0, 0, 0, 0, 0, ...Lua.noise(9)],
+  /** Changes the pot's mode, see MODE. The firmware rejects any other number. */
+  mode: id => [0x4d, 15, id, 1, ...Lua.noise(13)],
+  /** Changes an option, see OPTION: 16-bit number then 32-bit value, little endian. */
+  option: (id, v) => [0x4f, 15, id & 255, id >> 8, v & 255, v >> 8 & 255, v >> 16 & 255, v >> 24 & 255, ...Lua.noise(9)],
+  MODE: {normal: 11, demo: 12, test: 13, version: 14},
+  OPTION: {saving: 111, backlight: 112}, // saving: 0 or 1. backlight: 0 to 980, brighter as it grows, 500 by default
+  noise: n => Array.from({length: n}, () => Math.floor(Math.random() * 255)),
+};
+
+/* ---- Minimal QR encoder: 17 bytes, version 2 (25x25), error correction Q, best of 8 masks. ---- */
+const QR = (() => {
+  const N = 25, DATA = 22, ECC = 22;
+  const MASKS = [(r, c) => (r + c) % 2 == 0, r => r % 2 == 0, (r, c) => c % 3 == 0, (r, c) => (r + c) % 3 == 0,
+    (r, c) => ((r >> 1) + Math.floor(c / 3)) % 2 == 0, (r, c) => r * c % 2 + r * c % 3 == 0,
+    (r, c) => (r * c % 2 + r * c % 3) % 2 == 0, (r, c) => (r * c % 3 + (r + c) % 2) % 2 == 0];
+  const exp = [], log = [];
+  for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x > 255) x ^= 0x11d; }
+  const mul = (a, b) => a && b ? exp[(log[a] + log[b]) % 255] : 0;
+
+  function codewords(bytes) {
+    let bits = '0100' + bytes.length.toString(2).padStart(8, '0') + bytes.map(b => b.toString(2).padStart(8, '0')).join('') + '0000';
+    const data = bits.match(/.{8}/g).map(b => parseInt(b, 2));
+    for (let i = 0; data.length < DATA; i++) data.push(i % 2 ? 0x11 : 0xec);
+    let gen = [1]; // generator polynomial, highest degree first
+    for (let i = 0; i < ECC; i++) {
+      const next = Array(gen.length + 1).fill(0);
+      gen.forEach((g, k) => { next[k] ^= g; next[k + 1] ^= mul(g, exp[i]); });
+      gen = next;
+    }
+    const rem = [...data, ...Array(ECC).fill(0)];
+    for (let i = 0; i < DATA; i++) { const f = rem[i]; gen.forEach((g, k) => rem[i + k] ^= mul(g, f)); }
+    return [...data, ...rem.slice(DATA)];
+  }
+
+  function build(words, mask, test) {
+    const m = Array.from({length: N}, () => Array(N).fill(null));
+    const finder = (R, C) => { for (let r = -1; r < 8; r++) for (let c = -1; c < 8; c++) if (m[R + r]?.[C + c] !== undefined) {
+      const d = Math.max(Math.abs(r - 3), Math.abs(c - 3)); m[R + r][C + c] = d == 3 || d < 2; } };
+    finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+    for (let r = -2; r < 3; r++) for (let c = -2; c < 3; c++) m[18 + r][18 + c] = Math.max(Math.abs(r), Math.abs(c)) != 1;
+    for (let i = 8; i < N - 8; i++) m[i][6] = m[6][i] = i % 2 == 0;
+    let f = 3 << 3 | mask, e = f << 10; // 3 is level Q
+    for (let i = 14; i >= 10; i--) if (e >> i & 1) e ^= 0x537 << (i - 10);
+    f = (f << 10 | e) ^ 0x5412;
+    for (let i = 0; i < 15; i++) {
+      const on = !test && (f >> i & 1) == 1;
+      m[i < 6 ? i : i < 8 ? i + 1 : N - 15 + i][8] = on;
+      m[8][i < 8 ? N - 1 - i : i == 8 ? 7 : 14 - i] = on;
+    }
+    m[N - 8][8] = !test;
+    let bit = 0, up = true;
+    for (let c = N - 1; c > 0; c -= 2, up = !up) {
+      if (c == 6) c--;
+      for (let k = 0; k < N; k++) for (let j = 0; j < 2; j++) {
+        const r = up ? N - 1 - k : k;
+        if (m[r][c - j] !== null) continue;
+        const on = (words[bit >> 3] >> (7 - bit % 8) & 1) == 1; bit++;
+        m[r][c - j] = on != MASKS[mask](r, c - j);
+      }
+    }
+    return m;
+  }
+
+  function penalty(m) { // same scoring as the original app, so both produce the same picture
+    let p = 0, dark = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      let same = 0;
+      for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) if ((x || y) && m[r + y]?.[c + x] === m[r][c]) same++;
+      if (same > 5) p += same - 2;
+      if (r < N - 1 && c < N - 1) { const s = m[r][c] + m[r + 1][c] + m[r][c + 1] + m[r + 1][c + 1]; if (s % 4 == 0) p += 3; }
+      const like = at => [1, 0, 1, 1, 1, 0, 1].every((v, i) => at(i) == v);
+      if (c < N - 6 && like(i => m[r][c + i])) p += 40;
+      if (r < N - 6 && like(i => m[r + i][c])) p += 40;
+      dark += m[r][c];
+    }
+    return p + Math.abs(100 * dark / N / N - 50) / 5 * 10;
+  }
+
+  return bytes => {
+    const words = codewords(bytes);
+    let best = 0, low = Infinity;
+    for (let i = 0; i < 8; i++) { const p = penalty(build(words, i, true)); if (p < low) { low = p; best = i; } }
+    return build(words, best, false);
+  };
+})();
+/* ---- end of the pure part ---- */
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+const TEXT = {
+  fr: {title: 'Régler son pot Lua', other: 'English', potAlt: 'Un pot Lua avec sa plante', big: 'Afficher en grand', pick: 'Quelle plante ?', search: 'Chercher une plante',
+    presetNote: "Seul le basilic reprend un réglage retrouvé dans l'app d'origine, et « Réglage par défaut » ses valeurs initiales. La base de plantes de Lua est perdue : les autres sont des points de départ indicatifs, à ajuster en observant la plante.",
+    tune: 'Ajuster les seuils', eye: 'Taille des yeux', eyeN: "Juste pour l'allure de son visage.", water: 'Humidité du sol', waterN: 'En dessous, Lua a soif. Au-dessus, Lua est malade.',
+    lux: 'Lumière', luxN: 'Trop peu pendant quelques jours : vampire. Trop : Lua plisse les yeux.', temp: 'Température', tempN: 'En dehors de la plage, Lua a froid ou chaud.', min: 'minimum', max: 'maximum',
+    mine: 'Mes pots', mineNote: 'Gardez un réglage par pot. Tout reste dans ce navigateur.', name: 'Nom du pot', save: 'Enregistrer', del: 'Supprimer', none: 'Aucune plante trouvée. Réglez les seuils à la main.',
+    screen: 'Écran du pot', screenNote: "L'écran s'adapte à la lumière de la pièce. Plus la valeur est haute, plus il brille quand il fait sombre.", light: 'Luminosité', lightGo: 'Code de luminosité', savingOn: "Activer l'économie d'énergie", savingOff: "Désactiver l'économie d'énergie",
+    service: 'Entretien', serviceNote: "Ces codes et ceux de l'écran viennent du firmware 1.2.0. Un pot plus ancien peut faire un clin d'œil sans rien changer.",
+    version: 'Version du firmware', demo: 'Mode démo', test: 'Écran de test', normal: 'Revenir au mode normal', reset: 'Réinitialiser Lua',
+    versionHow: "Avec le firmware 1.2.0, la version s'affiche pendant 30 secondes. ", demoHow: "Lua enchaîne ses expressions, même après une coupure de courant, et ne surveille plus la plante. Pour l'arrêter : « Revenir au mode normal ». ",
+    testHow: "Lua affiche des couleurs unies, puis les mesures de ses capteurs. Pour en sortir : « Revenir au mode normal ». ",
+    about: "Page non officielle, sans lien avec le fabricant. Elle fonctionne sans serveur : enregistrez-la, elle marchera toujours.", close: 'Fermer', custom: 'Réglage personnalisé', qrAlt: 'QR code de réglage pour',
+    how: "Placez le code à 30 cm de l'écran de Lua, puis approchez-le doucement jusqu'au clin d'œil. Si rien ne se passe, augmentez la luminosité du téléphone. Un air perplexe signifie que le code n'a pas été compris.",
+    resetHow: "Attention : ce code efface les réglages du pot. Il faudra ensuite lui montrer à nouveau le code de sa plante. "},
+  en: {title: 'Set up a Lua planter', other: 'Français', potAlt: 'A Lua planter with its plant', big: 'Show full screen', pick: 'Which plant?', search: 'Search for a plant',
+    presetNote: 'Only basil uses a setting recovered from the original app, and "Default setting" its initial values. Lua\'s plant database is lost: the others are indicative starting points, to adjust by watching the plant.',
+    tune: 'Adjust the thresholds', eye: 'Eye size', eyeN: 'Just for the look of its face.', water: 'Soil humidity', waterN: 'Below, Lua is thirsty. Above, Lua is sick.',
+    lux: 'Light', luxN: 'Too little for a few days: vampire. Too much: Lua squints.', temp: 'Temperature', tempN: 'Outside the range, Lua is cold or hot.', min: 'minimum', max: 'maximum',
+    mine: 'My pots', mineNote: 'Keep one setting per pot. Everything stays in this browser.', name: 'Pot name', save: 'Save', del: 'Delete', none: 'No plant found. Set the thresholds by hand.',
+    screen: 'Pot screen', screenNote: 'The screen adapts to the light in the room. The higher the value, the brighter it is in the dark.', light: 'Brightness', lightGo: 'Brightness code', savingOn: 'Turn power saving on', savingOff: 'Turn power saving off',
+    service: 'Maintenance', serviceNote: 'These codes and the screen ones come from firmware 1.2.0. An older pot may wink without changing anything.',
+    version: 'Firmware version', demo: 'Demo mode', test: 'Test screen', normal: 'Back to normal mode', reset: 'Reset Lua',
+    versionHow: 'With firmware 1.2.0, the version is shown for 30 seconds. ', demoHow: 'Lua plays its expressions in a loop, even after a power cut, and no longer watches the plant. To stop it: "Back to normal mode". ',
+    testHow: 'Lua shows plain colours, then its sensor readings. To leave: "Back to normal mode". ',
+    about: 'Unofficial page, not linked to the manufacturer. It needs no server: save it and it will always work.', close: 'Close', custom: 'Custom setting', qrAlt: 'Setup QR code for',
+    how: "Hold the code 30 cm (12 in) from Lua's screen, then slowly move closer until Lua winks. If nothing happens, turn up the phone's brightness. A puzzled face means the code was not understood.",
+    resetHow: "Careful: this code erases the pot's settings. You will then need to show it its plant's code again. "}};
+
+// id, French, English, Latin, humidity %, lux, °C. Only "default" and "basil" come from the original app.
+const PLANTS = [
+  ['default', 'Réglage par défaut', 'Default setting', '', 40, 66, 1000, 60000, 13, 25],
+  ['basil', 'Basilic', 'Sweet basil', 'Ocimum basilicum', 25, 50, 2000, 60000, 5, 30],
+  ['aloe', 'Aloe vera', 'Aloe vera', 'Aloe vera', 10, 35, 3000, 60000, 10, 32],
+  ['zamio', 'Plante ZZ', 'ZZ plant', 'Zamioculcas zamiifolia', 10, 35, 300, 20000, 15, 30],
+  ['anthurium', 'Anthurium', 'Anthurium', 'Anthurium andraeanum', 30, 60, 1000, 20000, 16, 30],
+  ['azalea', 'Azalée', 'Azalea', 'Rhododendron simsii', 40, 70, 1500, 20000, 7, 22],
+  ['bonsai', 'Bonsaï ficus', 'Ficus bonsai', 'Ficus microcarpa', 25, 55, 2000, 40000, 12, 30],
+  ['cactus', 'Cactus', 'Cactus', 'Cactaceae', 10, 25, 4000, 60000, 7, 35],
+  ['calathea', 'Calathea', 'Calathea', 'Goeppertia', 35, 65, 500, 15000, 16, 28],
+  ['chlorophytum', 'Plante araignée', 'Spider plant', 'Chlorophytum comosum', 25, 55, 750, 30000, 10, 30],
+  ['chives', 'Ciboulette', 'Chives', 'Allium schoenoprasum', 30, 60, 3000, 60000, 5, 28],
+  ['citrus', 'Citronnier', 'Lemon tree', 'Citrus limon', 25, 55, 5000, 60000, 7, 32],
+  ['coriander', 'Coriandre', 'Coriander', 'Coriandrum sativum', 30, 60, 3000, 50000, 7, 27],
+  ['crassula', 'Arbre de jade', 'Jade plant', 'Crassula ovata', 10, 30, 3000, 60000, 8, 32],
+  ['cyclamen', 'Cyclamen', 'Cyclamen', 'Cyclamen persicum', 30, 60, 1500, 20000, 8, 20],
+  ['dieffenbachia', 'Dieffenbachia', 'Dumb cane', 'Dieffenbachia seguine', 25, 55, 750, 20000, 15, 30],
+  ['dracaena', 'Dracaena', 'Dragon tree', 'Dracaena marginata', 20, 50, 750, 25000, 14, 30],
+  ['echeveria', 'Echeveria', 'Echeveria', 'Echeveria', 10, 30, 4000, 60000, 7, 32],
+  ['fern', 'Fougère de Boston', 'Boston fern', 'Nephrolepis exaltata', 40, 75, 500, 15000, 12, 27],
+  ['maidenhair', 'Capillaire', 'Maidenhair fern', 'Adiantum raddianum', 45, 80, 500, 12500, 14, 26],
+  ['fiddle', 'Figuier lyre', 'Fiddle-leaf fig', 'Ficus lyrata', 25, 55, 2000, 30000, 15, 30],
+  ['ficus', 'Ficus benjamina', 'Weeping fig', 'Ficus benjamina', 25, 55, 1500, 30000, 13, 30],
+  ['fittonia', 'Fittonia', 'Nerve plant', 'Fittonia albivenis', 40, 70, 500, 12500, 16, 28],
+  ['hibiscus', 'Hibiscus', 'Hibiscus', 'Hibiscus rosa-sinensis', 30, 60, 4000, 60000, 12, 32],
+  ['hoya', 'Fleur de porcelaine', 'Wax plant', 'Hoya carnosa', 15, 45, 1500, 30000, 13, 30],
+  ['ivy', 'Lierre', 'English ivy', 'Hedera helix', 25, 60, 500, 25000, 5, 25],
+  ['kalanchoe', 'Kalanchoé', 'Kalanchoe', 'Kalanchoe blossfeldiana', 15, 40, 3000, 50000, 10, 30],
+  ['lavender', 'Lavande', 'Lavender', 'Lavandula angustifolia', 10, 40, 5000, 60000, 2, 32],
+  ['monstera', 'Monstera', 'Swiss cheese plant', 'Monstera deliciosa', 25, 55, 1000, 25000, 15, 30],
+  ['mint', 'Menthe', 'Mint', 'Mentha', 35, 70, 2000, 50000, 5, 28],
+  ['olive', 'Olivier', 'Olive tree', 'Olea europaea', 15, 45, 5000, 60000, 2, 35],
+  ['orchid', 'Orchidée papillon', 'Moth orchid', 'Phalaenopsis', 20, 50, 1000, 15000, 16, 30],
+  ['palm', "Palmier d'Arec", 'Areca palm', 'Dypsis lutescens', 30, 60, 1500, 25000, 15, 30],
+  ['peace', 'Fleur de lune', 'Peace lily', 'Spathiphyllum wallisii', 35, 65, 500, 15000, 15, 30],
+  ['peperomia', 'Peperomia', 'Peperomia', 'Peperomia obtusifolia', 20, 45, 750, 20000, 15, 28],
+  ['parsley', 'Persil', 'Parsley', 'Petroselinum crispum', 30, 65, 2000, 50000, 5, 27],
+  ['philodendron', 'Philodendron', 'Philodendron', 'Philodendron hederaceum', 25, 55, 750, 20000, 15, 30],
+  ['pilea', 'Pilea', 'Chinese money plant', 'Pilea peperomioides', 20, 50, 1500, 20000, 12, 28],
+  ['pothos', 'Pothos', 'Pothos', 'Epipremnum aureum', 20, 55, 500, 20000, 14, 30],
+  ['poinsettia', 'Poinsettia', 'Poinsettia', 'Euphorbia pulcherrima', 25, 55, 2000, 30000, 14, 27],
+  ['rosemary', 'Romarin', 'Rosemary', 'Salvia rosmarinus', 10, 40, 5000, 60000, 3, 32],
+  ['rubber', 'Caoutchouc', 'Rubber plant', 'Ficus elastica', 20, 50, 1000, 30000, 14, 30],
+  ['violet', 'Violette africaine', 'African violet', 'Streptocarpus ionanthus', 30, 55, 1500, 15000, 16, 27],
+  ['sansevieria', 'Sansevière', 'Snake plant', 'Dracaena trifasciata', 10, 35, 300, 40000, 12, 32],
+  ['schefflera', 'Schefflera', 'Umbrella tree', 'Heptapleurum arboricola', 25, 55, 1000, 25000, 13, 30],
+  ['strawberry', 'Fraisier', 'Strawberry', 'Fragaria × ananassa', 35, 65, 5000, 60000, 5, 28],
+  ['strelitzia', 'Oiseau de paradis', 'Bird of paradise', 'Strelitzia reginae', 25, 55, 3000, 60000, 12, 32],
+  ['thyme', 'Thym', 'Thyme', 'Thymus vulgaris', 10, 40, 5000, 60000, 3, 32],
+  ['tradescantia', 'Misère', 'Inch plant', 'Tradescantia zebrina', 25, 55, 1500, 30000, 12, 28],
+  ['yucca', 'Yucca', 'Yucca', 'Yucca gigantea', 10, 40, 2000, 60000, 7, 32],
+];
+const DESERT = ['aloe', 'cactus', 'crassula', 'echeveria', 'kalanchoe'];
+const CODES = {
+  light: () => Lua.option(Lua.OPTION.backlight, Math.round(S.light * 9.8)),
+  savingOn: () => Lua.option(Lua.OPTION.saving, 1), savingOff: () => Lua.option(Lua.OPTION.saving, 0),
+  version: () => Lua.mode(Lua.MODE.version), demo: () => Lua.mode(Lua.MODE.demo), test: () => Lua.mode(Lua.MODE.test), normal: () => Lua.mode(Lua.MODE.normal),
+  reset: () => Lua.reset(),
+};
+
+// Light is perceived on a curve, so the slider walks through round values instead of a linear scale.
+const LUX = [0, 50, 100, 200, 300, 400, 500, 750, 1000, 1250, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 7500, 10000, 12500, 15000, 17500, 20000, 25000, 30000, 35000, 40000, 45000, 50000, 55000, 60000];
+// Limits and minimum gaps are those of the original app. "at" and "pos" convert between slider position and value.
+const same = v => v;
+const RANGES = {
+  eye: {min: 7, max: 30, fill: 'var(--ink)', knob: ['#5a6b5e']},
+  water: {min: 10, max: 100, gap: 10, fill: 'linear-gradient(90deg,#8fcdf4,#0b5c91)', knob: ['#5fb2e6', '#0b5c91']},
+  lux: {min: 0, max: LUX.length - 1, gap: 1, fill: 'linear-gradient(90deg,#ffe49c,#f5a300)', knob: ['#f2c33f', '#e08e00'], at: i => LUX[i],
+    pos: v => LUX.reduce((b, x, i) => Math.abs(x - v) < Math.abs(LUX[b] - v) ? i : b, 0)},
+  temp: {min: 0, max: 40, gap: 5, fill: 'linear-gradient(90deg,#3f8cff,#ff4d4d)', knob: ['#3f8cff', '#ff4d4d']},
+};
+for (const r of Object.values(RANGES)) { r.at ??= same; r.pos ??= same; }
+
+const KEY = 'lua-codes-v1';
+const start = {lang: /^fr/i.test(navigator.language) ? 'fr' : 'en', unit: 'C', plant: 'basil', name: '', eye: 20, water: [25, 50], lux: [2000, 60000], temp: [5, 30], light: 50, pots: []};
+let S = {...start};
+try { S = {...start, ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch {}
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const t = k => TEXT[S.lang][k];
+const plantName = id => { const p = PLANTS.find(p => p[0] == id); return p ? p[S.lang == 'fr' ? 1 : 2] : ''; };
+const label = () => S.name || plantName(S.plant) || t('custom');
+
+function picture(bytes) { // PNG data URI, so that a long press can save it
+  const m = QR(bytes), px = 12, quiet = 4, c = document.createElement('canvas');
+  c.width = c.height = (25 + 2 * quiet) * px;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  m.forEach((row, y) => row.forEach((on, x) => on && g.fillRect((x + quiet) * px, (y + quiet) * px, px, px)));
+  return c.toDataURL();
+}
+function full(title, bytes, text) {
+  $('dt').textContent = title; $('dimg').src = picture(bytes); $('dimg').alt = title; $('dp').textContent = text;
+  $('dlg').showModal();
+}
+
+const num = n => n.toLocaleString(S.lang);
+const deg = c => S.unit == 'C' ? c : Math.round(c * 9 / 5 + 32);
+const show = {eye: v => `${v} px`, water: v => `${v[0]}–${v[1]} %`, lux: v => `${num(v[0])}–${num(v[1])} lux`, temp: v => `${deg(v[0])}–${deg(v[1])} °${S.unit}`};
+const one = {eye: v => `${v} px`, water: v => `${v} %`, lux: v => `${num(v)} lux`, temp: v => `${deg(v)} °${S.unit}`};
+
+function drawRows() {
+  $('rows').innerHTML = Object.entries(RANGES).map(([k, r]) => `<div class="row"><header><b>${t(k)}</b><output id="o-${k}"></output></header>
+    <div class="rng" style="--fill:${r.fill}"><i></i><i id="f-${k}"></i>${r.knob.map((col, i) =>
+      `<input type="range" id="r-${k}-${i}" data-k="${k}" data-i="${i}" min="${r.min}" max="${r.max}" style="--knob:${col}" aria-label="${t(k)}${r.gap ? ', ' + t(i ? 'max' : 'min') : ''}">`).join('')}</div>
+    <p>${t(k + 'N')}</p></div>`).join('');
+}
+function sync() { // state to screen, without rebuilding the sliders
+  for (const [k, r] of Object.entries(RANGES)) {
+    const v = [S[k]].flat(), p = v.map(r.pos), pc = x => (x - r.min) / (r.max - r.min);
+    p.forEach((x, i) => { const e = $(`r-${k}-${i}`); e.value = x; e.setAttribute('aria-valuetext', one[k](v[i])); });
+    // The knob centre moves between 14px and width - 14px.
+    const at = x => `calc(14px + (100% - 28px) * ${x})`;
+    $(`f-${k}`).style.left = r.gap ? at(pc(p[0])) : 0;
+    $(`f-${k}`).style.right = `calc(100% - (14px + (100% - 28px) * ${pc(p.at(-1))}))`;
+    // Two knobs near the right end: keep the lower one on top, or neither could move.
+    if (r.gap) $(`r-${k}-0`).style.zIndex = pc(p[0]) > .5 ? 1 : 'auto';
+    $('o-' + k).textContent = show[k](S[k]);
+  }
+  $('lid1').setAttribute('r', S.eye * .85); $('lid2').setAttribute('r', S.eye * .85);
+  $('mouth').setAttribute('transform', `translate(0 ${(S.eye - 7) * .55})`);
+  const dry = DESERT.includes(S.plant);
+  $('cactus').style.display = dry ? '' : 'none'; $('leafy').style.display = dry ? 'none' : '';
+  $('cur').textContent = label();
+  $('qrimg').src = picture(Lua.settings(S)); $('qrimg').alt = `${t('qrAlt')} ${label()}`;
+  store();
+}
+function drawPlants() {
+  const plain = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(), q = plain($('search').value.trim());
+  const name = p => p[S.lang == 'fr' ? 1 : 2];
+  const hits = PLANTS.filter(p => plain(p.slice(1, 4).join(' ')).includes(q))
+    .sort((a, b) => (b[0] == 'default') - (a[0] == 'default') || name(a).localeCompare(name(b), S.lang));
+  $('plants').innerHTML = hits.map(p => `<li><button type="button" data-p="${p[0]}" aria-pressed="${p[0] == S.plant}">${esc(name(p))}<small>${esc(p[3])}</small></button></li>`).join('') || `<li class="none">${t('none')}</li>`;
+}
+function drawLight() {
+  $('o-light').textContent = `${S.light} %`;
+  $('f-light').style.right = `calc(100% - (14px + (100% - 28px) * ${S.light / 100}))`;
+}
+function drawPots() {
+  $('pots').innerHTML = S.pots.map((p, i) => `<span><button type="button" data-open="${i}">${esc(p.name)}</button><button type="button" data-del="${i}" aria-label="${t('del')} ${esc(p.name)}">✕</button></span>`).join('');
+}
+function drawAll() {
+  document.documentElement.lang = S.lang;
+  document.querySelectorAll('[data-t]').forEach(e => e.textContent = t(e.dataset.t));
+  $('lang').textContent = t('other'); $('unit').textContent = S.unit == 'C' ? '°C → °F' : '°F → °C';
+  for (const [id, k] of [['search', 'search'], ['name', 'name']]) { $(id).placeholder = t(k); $(id).setAttribute('aria-label', t(k)); }
+  $('qr').setAttribute('aria-label', t('big')); $('name').value = S.name;
+  $('light').value = S.light; $('light').setAttribute('aria-label', t('light')); drawLight();
+  drawRows(); drawPlants(); drawPots(); sync();
+}
+
+$('rows').addEventListener('input', e => {
+  const {k, i} = e.target.dataset, r = RANGES[k];
+  let x = +e.target.value;
+  if (!r.gap) S[k] = x;
+  else {
+    const other = r.pos(S[k][1 - i]);
+    x = +i ? Math.max(x, other + r.gap) : Math.min(x, other - r.gap);
+    S[k] = +i ? [S[k][0], r.at(x)] : [r.at(x), S[k][1]];
+  }
+  if (k != 'eye' && S.plant) { S.plant = ''; drawPlants(); }
+  sync();
+});
+$('search').addEventListener('input', drawPlants);
+$('plants').addEventListener('click', e => {
+  const id = e.target.closest('[data-p]')?.dataset.p; if (!id) return;
+  const p = PLANTS.find(p => p[0] == id);
+  Object.assign(S, {plant: id, name: '', water: p.slice(4, 6), lux: p.slice(6, 8), temp: p.slice(8, 10)});
+  $('name').value = '';
+  document.querySelectorAll('#plants [data-p]').forEach(b => b.setAttribute('aria-pressed', b.dataset.p == id));
+  sync();
+});
+$('save').addEventListener('submit', e => {
+  e.preventDefault();
+  S.name = $('name').value.trim() || label(); $('name').value = S.name;
+  const {name, plant, eye, water, lux, temp} = S, pot = {name, plant, eye, water, lux, temp}, at = S.pots.findIndex(p => p.name == name);
+  S.pots = at < 0 ? [...S.pots, pot] : S.pots.map((p, i) => i == at ? pot : p);
+  drawPots(); sync();
+});
+$('pots').addEventListener('click', e => {
+  const {open, del} = e.target.dataset;
+  if (open) { Object.assign(S, S.pots[open]); drawAll(); scrollTo({top: 0}); }
+  if (del) { S.pots = S.pots.filter((p, i) => i != del); drawPots(); store(); }
+});
+$('lang').onclick = () => { S.lang = S.lang == 'fr' ? 'en' : 'fr'; drawAll(); };
+$('unit').onclick = () => { S.unit = S.unit == 'C' ? 'F' : 'C'; drawAll(); };
+$('qr').onclick = $('big').onclick = () => full(label(), Lua.settings(S), t('how'));
+$('light').addEventListener('input', e => { S.light = +e.target.value; drawLight(); store(); });
+document.querySelectorAll('[data-code]').forEach(b => b.onclick = () => {
+  const k = b.dataset.code;
+  full(k == 'light' ? `${t('light')} ${S.light} %` : t(k), CODES[k](), (t(k + 'How') || '') + t('how'));
+});
+$('close').onclick = () => $('dlg').close();
+drawAll();
+}
+</script>
+</body>
+</html>
