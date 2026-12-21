@@ -16,6 +16,10 @@ I have managed to extract some of the files from the PWA, which are available in
 plant or set the thresholds, and show the QR code to the planter. It is a single file with no dependency, so it also
 works offline. The format of the codes is documented in [generator/PROTOCOL.md](generator/PROTOCOL.md).
 
+## Firmware updater
+
+[updater](updater) holds the manufacturer's last firmware updater (1.2.0) for Windows and macOS, with instructions.
+
 ## Generated QR codes
 
 Some QR codes are generated from the PWA and decoded using the [zxing.org decoder](https://zxing.org/w/decode.jspx) in order to try to reverse engineer the QR code generation.

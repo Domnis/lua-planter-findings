@@ -4,7 +4,7 @@ What the planter reads, recovered from the original web app (`source/app/assets/
 `chunk-112b856b.js`), checked against the QR codes in `images/`, then against the firmware itself.
 
 The firmware is version 1.2.0, the last one. It was read, without running anything, from the resource `planter-crc.bin`
-of the official `Installer-Lua_Updater-1.2.0.exe`, still held by the Wayback Machine (SHA-256
+of the official `Installer-Lua_Updater-1.2.0.exe`, now kept in [updater](../updater) (SHA-256
 `77c5a552b30a3583038653da88b8c7f37c7adde79e8a0a89b135e3f1f6c1c6a3`). It is an STM32 image of 507904 bytes, loaded at
 `0x08004000`. Addresses below refer to it. Earlier firmware versions were not available and may behave differently.
 
